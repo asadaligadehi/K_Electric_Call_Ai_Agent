@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>K-Electric — AI Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   DESIGN SYSTEM
+═══════════════════════════════════════════════════════════ */
+:root {
+  --ink:        #06090f;
+  --navy:       #080f1e;
+  --navy2:      #0c1528;
+  --navy3:      #111e36;
+  --card:       rgba(12,21,40,0.82);
+  --border:     rgba(255,255,255,0.07);
+  --border2:    rgba(255,180,0,0.18);
+  --gold:       #e8a000;
+  --gold2:      #ffc840;
+  --gold-dim:   rgba(232,160,0,0.12);
+  --gold-glow:  rgba(232,160,0,0.35);
+  --electric:   #00c8ff;
+  --electric2:  #60e0ff;
+  --elec-dim:   rgba(0,200,255,0.10);
+  --elec-glow:  rgba(0,200,255,0.30);
+  --green:      #00e5a0;
+  --red:        #ff4f4f;
+  --amber:      #ffb020;
+  --text:       #e8edf8;
+  --text2:      #8fa4c8;
+  --text3:      #4a6080;
+  --r:          16px;
+  --r2:         10px;
+  --font-head:  'Syne', sans-serif;
+  --font-body:  'Instrument Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font-family: var(--font-body); }
+
+/* ── ANIMATED BACKGROUND ───────────────────────────────── */
+.bg-scene {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+}
+.bg-scene::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 10%, rgba(0,130,200,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 85% 80%, rgba(232,160,0,0.10) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(8,20,45,0.9) 0%, transparent 100%),
+    linear-gradient(160deg, #060b18 0%, #080f1e 50%, #06090f 100%);
+}
+/* Circuit grid */
+.bg-scene::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,180,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,180,255,0.04) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 20%, transparent 80%);
+}
+/* Floating orbs */
+.orb {
+  position: absolute; border-radius: 50%; filter: blur(80px); animation: drift 14s ease-in-out infinite;
+}
+.orb1 { width: 420px; height: 420px; background: radial-gradient(circle, rgba(0,140,220,0.18), transparent 70%); top: -120px; left: -80px; animation-delay: 0s; }
+.orb2 { width: 360px; height: 360px; background: radial-gradient(circle, rgba(232,160,0,0.12), transparent 70%); bottom: -80px; right: -60px; animation-delay: -5s; }
+.orb3 { width: 260px; height: 260px; background: radial-gradient(circle, rgba(0,200,255,0.09), transparent 70%); top: 40%; right: 28%; animation-delay: -9s; }
+@keyframes drift {
+  0%,100% { transform: translate(0,0) scale(1); }
+  33%      { transform: translate(20px,-18px) scale(1.06); }
+  66%      { transform: translate(-14px,12px) scale(0.96); }
+}
+
+/* ── GRAIN OVERLAY ─────────────────────────────────────── */
+.grain {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.018;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* ── APP SHELL ─────────────────────────────────────────── */
+.app { position: relative; z-index: 2; height: 100vh; display: flex; flex-direction: column; }
+
+/* ═══════════════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════════════ */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; height: 64px; flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  background: rgba(6,9,15,0.75);
+  backdrop-filter: blur(20px);
+}
+
+.brand { display: flex; align-items: center; gap: 14px; }
+
+.brand-mark {
+  position: relative; width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-mark-ring {
+  position: absolute; inset: 0; border-radius: 10px;
+  background: linear-gradient(135deg, var(--gold), rgba(232,160,0,0.3));
+  padding: 1.5px;
+}
+.brand-mark-ring::before {
+  content: ''; display: block; width: 100%; height: 100%;
+  border-radius: 8.5px; background: var(--navy2);
+}
+.brand-mark svg { position: absolute; width: 22px; height: 22px; }
+
+.brand-text {}
+.brand-name { font-family: var(--font-head); font-size: 16px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.1; }
+.brand-name span { color: var(--gold); }
+.brand-sub  { font-size: 10px; color: var(--text3); letter-spacing: 1.2px; text-transform: uppercase; margin-top: 1px; }
+
+/* Header status row */
+.header-meta { display: flex; align-items: center; gap: 20px; }
+
+.meta-chip {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 12px; border-radius: 100px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  font-size: 11px; color: var(--text2); font-family: var(--font-head); font-weight: 600; letter-spacing: 0.3px;
+  transition: border-color 0.3s, color 0.3s;
+}
+.meta-chip.live  { border-color: rgba(0,229,160,0.35); color: var(--green); }
+.meta-chip.error { border-color: rgba(255,79,79,0.35);  color: var(--red); }
+.meta-chip.barge { border-color: rgba(255,176,32,0.5);  color: var(--amber); }
+
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--text3); flex-shrink: 0;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.meta-chip.live  .dot { background: var(--green);  box-shadow: 0 0 7px var(--green);  animation: blip 2s infinite; }
+.meta-chip.error .dot { background: var(--red);   box-shadow: 0 0 7px var(--red); }
+.meta-chip.barge .dot { background: var(--amber);  box-shadow: 0 0 7px var(--amber); animation: blip .6s infinite; }
+@keyframes blip { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.barge-flash {
+  font-family: var(--font-head); font-size: 10px; font-weight: 700;
+  padding: 4px 11px; border-radius: 100px; letter-spacing: 0.5px;
+  background: rgba(255,176,32,0.12); color: var(--amber);
+  border: 1px solid rgba(255,176,32,0.3);
+  opacity: 0; transform: translateY(4px);
+  transition: opacity .25s, transform .25s;
+}
+.barge-flash.show { opacity: 1; transform: translateY(0); }
+
+.timer-display {
+  font-family: var(--font-head); font-size: 13px; font-weight: 600;
+  color: var(--text2); letter-spacing: 2px;
+  padding: 4px 12px; border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+}
+
+/* ═══════════════════════════════════════════════════════
+   MAIN GRID
+═══════════════════════════════════════════════════════ */
+main {
+  flex: 1; overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  grid-template-rows: 1fr;
+  gap: 0;
+  padding: 20px 20px 16px;
+  gap: 16px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   GLASS PANEL BASE
+═══════════════════════════════════════════════════════ */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  backdrop-filter: blur(24px);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-title {
+  font-family: var(--font-head); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.8px; text-transform: uppercase; color: var(--text2);
+}
+
+/* ═══════════════════════════════════════════════════════
+   LEFT — CONVERSATION
+═══════════════════════════════════════════════════════ */
+.convo-panel { position: relative; }
+
+/* Accent bar on left edge */
+.convo-panel::before {
+  content: ''; position: absolute; left: 0; top: 20%; bottom: 20%;
+  width: 2px; border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, transparent, var(--electric), transparent);
+  opacity: 0.5;
+}
+
+/* ── TRANSCRIPT ─────────────────────────────────────────── */
+.transcript {
+  flex: 1; overflow-y: auto; padding: 20px 22px;
+  display: flex; flex-direction: column; gap: 16px;
+  scroll-behavior: smooth;
+}
+.transcript::-webkit-scrollbar { width: 3px; }
+.transcript::-webkit-scrollbar-track { background: transparent; }
+.transcript::-webkit-scrollbar-thumb { background: var(--navy3); border-radius: 2px; }
+
+/* Messages */
+.msg { display: flex; gap: 10px; max-width: 82%; animation: msgIn .3s cubic-bezier(.16,1,.3,1); }
+.msg.agent { align-self: flex-start; }
+.msg.user  { align-self: flex-end; flex-direction: row-reverse; }
+@keyframes msgIn { from { opacity:0; transform: translateY(10px) scale(0.97); } to { opacity:1; transform: none; } }
+
+.av {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-head); font-size: 11px; font-weight: 700;
+}
+.av-agent {
+  background: linear-gradient(135deg, #0a2a4a, #1a4a80);
+  border: 1.5px solid rgba(0,200,255,0.3);
+  box-shadow: 0 0 12px rgba(0,160,220,0.2);
+  color: var(--electric2);
+}
+.av-user {
+  background: linear-gradient(135deg, #1a1208, #2a2010);
+  border: 1.5px solid rgba(232,160,0,0.25);
+  color: var(--gold2);
+}
+
+.bubble-wrap {}
+.bubble-role {
+  font-size: 9.5px; color: var(--text3); font-family: var(--font-head);
+  font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+  margin-bottom: 5px; padding-left: 2px;
+}
+.msg.user .bubble-role { text-align: right; padding-right: 2px; }
+
+.bubble {
+  padding: 11px 15px; border-radius: 14px;
+  font-size: 13.5px; line-height: 1.6; max-width: 100%;
+  position: relative;
+}
+.agent .bubble {
+  background: linear-gradient(135deg, rgba(10,25,50,0.9), rgba(8,18,38,0.95));
+  border: 1px solid rgba(0,200,255,0.12);
+  border-top-left-radius: 4px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.user .bubble {
+  background: linear-gradient(135deg, rgba(30,18,5,0.9), rgba(22,14,4,0.95));
+  border: 1px solid rgba(232,160,0,0.15);
+  border-top-right-radius: 4px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+/* Interrupted state */
+.msg.interrupted .bubble {
+  opacity: 0.45; border-style: dashed;
+}
+.interrupted-tag {
+  font-size: 9px; color: var(--amber); margin-top: 4px;
+  font-family: var(--font-head); letter-spacing: 0.5px;
+  display: flex; align-items: center; gap: 4px;
+}
+
+/* Typing dots */
+.typing-wrap .bubble { padding: 14px 16px; }
+.dots { display: flex; gap: 5px; align-items: center; }
+.dots span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--electric); opacity: 0.5;
+  animation: dotBounce 1.4s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: .18s; }
+.dots span:nth-child(3) { animation-delay: .36s; }
+@keyframes dotBounce { 0%,60%,100%{transform:translateY(0); opacity:.4} 30%{transform:translateY(-5px); opacity:1} }
+
+/* ── AUDIO VIZ ──────────────────────────────────────────── */
+.viz-bar {
+  flex-shrink: 0; padding: 10px 22px 8px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px;
+}
+#audioViz { flex: 1; height: 42px; display: block; }
+
+/* Speaking pills */
+.pill {
+  padding: 4px 12px; border-radius: 100px; font-size: 10px;
+  font-family: var(--font-head); font-weight: 700; letter-spacing: 0.5px;
+  white-space: nowrap; opacity: 0;
+  transition: opacity .25s;
+  flex-shrink: 0;
+}
+.pill.ai   { background: var(--elec-dim); color: var(--electric2); border: 1px solid rgba(0,200,255,0.2); }
+.pill.user { background: var(--gold-dim); color: var(--gold2);     border: 1px solid rgba(232,160,0,0.2); }
+.pill.show { opacity: 1; }
+
+/* ── CONTROLS ───────────────────────────────────────────── */
+.controls {
+  flex-shrink: 0; padding: 14px 22px 16px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+
+/* Primary CTA — Start Call */
+.btn-cta {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 13px 20px; border-radius: 12px; border: none; cursor: pointer;
+  font-family: var(--font-head); font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
+  background: linear-gradient(135deg, #c87800, #e8a000, #ffc840);
+  color: #060a10;
+  box-shadow: 0 0 0 1px rgba(232,160,0,0.3), 0 8px 28px rgba(200,120,0,0.35);
+  transition: all .2s; position: relative; overflow: hidden;
+}
+.btn-cta::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.btn-cta:hover::before { opacity: 1; }
+.btn-cta:hover { box-shadow: 0 0 0 1px rgba(232,160,0,0.5), 0 12px 36px rgba(200,120,0,0.5); transform: translateY(-1px); }
+.btn-cta:active { transform: scale(0.97); }
+.btn-cta:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* Icon buttons */
+.btn-icon {
+  width: 46px; height: 46px; border-radius: 12px; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+  color: var(--text2); transition: all .2s;
+  flex-shrink: 0;
+}
+.btn-icon:hover { background: rgba(255,255,255,0.09); color: var(--text); border-color: rgba(255,255,255,0.14); }
+.btn-icon:active { transform: scale(0.93); }
+.btn-icon:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.btn-icon.muted {
+  background: rgba(255,79,79,0.1); border-color: rgba(255,79,79,0.25); color: var(--red);
+  box-shadow: 0 0 12px rgba(255,79,79,0.15);
+}
+.btn-icon.recording {
+  background: rgba(0,200,255,0.1); border-color: rgba(0,200,255,0.3); color: var(--electric);
+  box-shadow: 0 0 14px rgba(0,200,255,0.2);
+  animation: recPulse 2s infinite;
+}
+@keyframes recPulse { 0%,100%{box-shadow:0 0 14px rgba(0,200,255,0.2)} 50%{box-shadow:0 0 24px rgba(0,200,255,0.4)} }
+
+.btn-end {
+  background: rgba(255,50,50,0.1); border-color: rgba(255,79,79,0.25); color: var(--red);
+  transition: all .2s;
+}
+.btn-end:hover { background: rgba(255,50,50,0.2); box-shadow: 0 0 16px rgba(255,79,79,0.2); }
+
+/* ═══════════════════════════════════════════════════════
+   RIGHT COLUMN
+═══════════════════════════════════════════════════════ */
+.right-col { display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+
+/* ── SETUP PANEL ─────────────────────────────────────────── */
+.setup-panel { flex-shrink: 0; }
+
+.setup-steps { padding: 14px 18px 4px; display: flex; flex-direction: column; gap: 10px; }
+.step-row { display: flex; gap: 11px; align-items: flex-start; }
+.step-badge {
+  width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0;
+  background: var(--gold-dim); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-family: var(--font-head); font-weight: 800; color: var(--gold);
+  margin-top: 1px;
+}
+.step-text { font-size: 12px; color: var(--text2); line-height: 1.5; }
+.step-text b { color: var(--text); font-weight: 600; }
+
+.ingest-wrap { padding: 14px 18px; }
+.btn-ingest {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px; border-radius: 10px; border: none; cursor: pointer;
+  font-family: var(--font-head); font-size: 12px; font-weight: 700; letter-spacing: 0.4px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border2);
+  color: var(--gold2);
+  transition: all .2s; position: relative; overflow: hidden;
+}
+.btn-ingest::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(232,160,0,0.06), transparent);
+  transform: translateX(-100%); transition: transform .5s;
+}
+.btn-ingest:hover::before { transform: translateX(100%); }
+.btn-ingest:hover { border-color: rgba(232,160,0,0.35); background: rgba(232,160,0,0.06); }
+.btn-ingest:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-ingest.loading { animation: borderFlicker 1.2s infinite; }
+@keyframes borderFlicker { 0%,100%{border-color:rgba(232,160,0,0.35)} 50%{border-color:rgba(232,160,0,0.08)} }
+
+.ingest-msg {
+  margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+  font-size: 11.5px; font-family: var(--font-head); font-weight: 600;
+  display: none;
+}
+.ingest-msg.ok  { background: rgba(0,229,160,0.08); color: var(--green); border: 1px solid rgba(0,229,160,0.2); }
+.ingest-msg.err { background: rgba(255,79,79,0.08); color: var(--red);   border: 1px solid rgba(255,79,79,0.2); }
+
+/* ── KB PANEL ─────────────────────────────────────────── */
+.kb-panel { flex: 1; min-height: 0; }
+
+.kb-badge {
+  font-size: 10px; padding: 3px 9px; border-radius: 100px;
+  background: rgba(0,200,255,0.08); color: var(--electric);
+  border: 1px solid rgba(0,200,255,0.15);
+  font-family: var(--font-head); font-weight: 700;
+}
+
+.kb-list { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.kb-list::-webkit-scrollbar { width: 2px; }
+.kb-list::-webkit-scrollbar-thumb { background: var(--navy3); }
+
+.kb-empty-state {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 24px; text-align: center;
+}
+.kb-empty-icon { font-size: 32px; opacity: 0.25; }
+.kb-empty-text { font-size: 11.5px; color: var(--text3); line-height: 1.5; }
+
+.kb-item {
+  padding: 10px 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+  animation: msgIn .2s ease;
+  transition: border-color .2s;
+}
+.kb-item:hover { border-color: rgba(0,200,255,0.15); }
+.kb-item-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.kb-url { font-size: 9.5px; color: var(--electric); font-family: var(--font-head); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.kb-score {
+  font-size: 9.5px; padding: 1px 7px; border-radius: 100px;
+  background: var(--elec-dim); color: var(--electric2);
+  font-family: var(--font-head); font-weight: 700;
+  flex-shrink: 0;
+}
+.kb-snip { font-size: 11px; color: var(--text3); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ── STATS ROW ────────────────────────────────────────── */
+.stats-row {
+  flex-shrink: 0; display: flex; gap: 10px; padding: 0;
+}
+.stat-card {
+  flex: 1; padding: 12px 14px; border-radius: var(--r2);
+  background: var(--card); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.stat-label { font-size: 9.5px; color: var(--text3); font-family: var(--font-head); font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+.stat-value { font-family: var(--font-head); font-size: 18px; font-weight: 800; color: var(--text); line-height: 1; }
+.stat-value.gold { color: var(--gold2); }
+.stat-value.electric { color: var(--electric); }
+.stat-value.green { color: var(--green); }
+
+/* ═══════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════ */
+#toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(70px);
+  background: rgba(12,21,40,0.95); border: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  color: var(--text); padding: 10px 22px; border-radius: 100px;
+  font-size: 12.5px; font-family: var(--font-head); font-weight: 600;
+  transition: transform .3s cubic-bezier(.16,1,.3,1);
+  z-index: 999; white-space: nowrap;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════ */
+@media (max-width: 860px) {
+  html, body { overflow: auto; }
+  main { grid-template-columns: 1fr; height: auto; overflow: visible; }
+  .convo-panel { min-height: 65vh; }
+  .right-col { overflow: visible; }
+  .stats-row { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-scene">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+<div class="grain"></div>
+
+<div class="app">
+
+<!-- ═══════ HEADER ═══════ -->
+<header>
+  <div class="brand">
+    <div class="brand-mark">
+      <div class="brand-mark-ring"></div>
+      <!-- Lightning bolt SVG -->
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M13 2L4.5 13.5H11.5L11 22L19.5 10.5H12.5L13 2Z" fill="url(#bolt)" stroke="rgba(255,200,64,0.4)" stroke-width="0.5"/>
+        <defs>
+          <linearGradient id="bolt" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffc840"/>
+            <stop offset="100%" stop-color="#e8a000"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-name">K<span>·</span>Electric</div>
+      <div class="brand-sub">AI Command Center</div>
+    </div>
+  </div>
+
+  <div class="header-meta">
+    <span class="barge-flash" id="bargeBadge">⚡ Interrupted</span>
+    <div class="timer-display" id="callTimer">00:00</div>
+    <div class="meta-chip" id="statusChip">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Standby</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════ MAIN ═══════ -->
+<main>
+
+  <!-- ── LEFT: CONVERSATION ── -->
+  <div class="panel convo-panel">
+    <div class="panel-header">
+      <span class="panel-title">Live Conversation</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="pill ai" id="pillAI">🔊 AI Speaking</span>
+        <span class="pill user" id="pillUser">🎙 Listening</span>
+      </div>
+    </div>
+
+    <!-- Transcript -->
+    <div class="transcript" id="transcript">
+      <div class="msg agent">
+        <div class="av av-agent">KE</div>
+        <div class="bubble-wrap">
+          <div class="bubble-role">Nida · Assistant</div>
+          <div class="bubble">
+            Assalam-o-Alaikum! I'm Nida, your K-Electric AI assistant. I can help with billing, outages, new connections, complaints, and more. How can I assist you today?
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visualizer -->
+    <div class="viz-bar">
+      <canvas id="audioViz"></canvas>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <!-- Start Call -->
+      <button class="btn-cta" id="btnStart">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.63A2 2 0 012 1h3a2 2 0 012 1.72c.13 1.04.36 2.05.7 3.03a2 2 0 01-.45 2.11L6.1 8.91a16 16 0 006 6l1.06-1.06a2 2 0 012.11-.45c.98.34 1.99.57 3.03.7A2 2 0 0122 16.92z"/>
+        </svg>
+        Start Call
+      </button>
+
+      <!-- Mute -->
+      <button class="btn-icon" id="btnMic" disabled title="Mute / Unmute">
+        <svg id="micSvg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+          <path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+      </button>
+
+      <!-- End -->
+      <button class="btn-icon btn-end" id="btnEnd" disabled title="End Call">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M10.68 13.31a16 16 0 003.41 2.6l1.27-1.27a2 2 0 012.11-.45c.98.34 1.99.57 3.03.7A2 2 0 0122 16.92v3a2 2 0 01-2.18 2A19.79 19.79 0 012 4.18 2 2 0 014 2h3a2 2 0 011.72 2c.12 1.04.36 2.06.7 3.03a2 2 0 01-.45 2.11z"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── RIGHT COLUMN ── -->
+  <div class="right-col">
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Queries</div>
+        <div class="stat-value electric" id="statQueries">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">KB Hits</div>
+        <div class="stat-value gold" id="statKbHits">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Interrupts</div>
+        <div class="stat-value green" id="statInterrupts">0</div>
+      </div>
+    </div>
+
+    <!-- Setup Panel -->
+    <div class="panel setup-panel">
+      <div class="panel-header">
+        <span class="panel-title">Setup</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+        </svg>
+      </div>
+
+      <!-- <div class="setup-steps">
+        <div class="step-row">
+          <div class="step-badge">1</div>
+          <div class="step-text">Add <b>OPENAI_API_KEY</b> &amp; <b>PINECONE_API_KEY</b> to your <b>.env</b> file</div>
+        </div>
+        <div class="step-row">
+          <div class="step-badge">2</div>
+          <div class="step-text">Ingest KE data into Pinecone — click the button below</div>
+        </div>
+        <div class="step-row">
+          <div class="step-badge">3</div>
+          <div class="step-text">Hit <b>Start Call</b> and speak naturally. <b>Interrupt anytime.</b></div>
+        </div>
+      </div> -->
+
+      <div class="ingest-wrap">
+        <button class="btn-ingest" id="btnIngest">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M13 2L4.5 13.5H11.5L11 22L19.5 10.5H12.5L13 2Z"/>
+          </svg>
+          Scrape &amp; Ingest ke.com.pk
+        </button>
+        <div class="ingest-msg" id="ingestMsg"></div>
+      </div>
+    </div>
+
+    <!-- KB Results Panel -->
+    <div class="panel kb-panel">
+      <div class="panel-header">
+        <span class="panel-title">Knowledge Retrieval</span>
+        <span class="kb-badge" id="kbBadge">Idle</span>
+      </div>
+
+      <div class="kb-list" id="kbList">
+        <div class="kb-empty-state">
+          <div class="kb-empty-icon">⚡</div>
+          <div class="kb-empty-text">Pinecone results will appear here as Nida searches for answers in real time.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /right-col -->
+
+</main>
+</div><!-- /app -->
+
+<div id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════════════ */
+let ws = null, mediaStream = null, audioCtx = null;
+let processor = null, analyser = null;
+let muted = false, timerInterval = null, timerSecs = 0;
+let audioQueue = [], currentSource = null, isPlaying = false, aiSpeaking = false;
+let bargeDebounce = null;
+
+// Stats
+let statQueries = 0, statKbHits = 0, statInterrupts = 0;
+
+// Active agent bubble
+let agentMsgEl = null, agentBubble = null, agentBuffer = '';
+
+/* DOM refs */
+const $ = id => document.getElementById(id);
+const transcript  = $('transcript');
+const btnStart    = $('btnStart');
+const btnEnd      = $('btnEnd');
+const btnMic      = $('btnMic');
+const btnIngest   = $('btnIngest');
+const ingestMsg   = $('ingestMsg');
+const statusChip  = $('statusChip');
+const statusDot   = $('statusDot');
+const statusText  = $('statusText');
+const callTimer   = $('callTimer');
+const kbList      = $('kbList');
+const kbBadge     = $('kbBadge');
+const pillAI      = $('pillAI');
+const pillUser    = $('pillUser');
+const bargeBadge  = $('bargeBadge');
+const micSvg      = $('micSvg');
+const canvas      = $('audioViz');
+const vctx        = canvas.getContext('2d');
+
+/* ════════════════════════════════════════════════════════
+   UTILS
+════════════════════════════════════════════════════════ */
+function toast(msg, dur = 3000) {
+  const t = $('toast'); t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+function setStatus(label, cls) {
+  statusText.textContent = label;
+  statusChip.className   = 'meta-chip' + (cls ? ' ' + cls : '');
+}
+
+function startTimer() {
+  timerSecs = 0;
+  timerInterval = setInterval(() => {
+    timerSecs++;
+    callTimer.textContent =
+      String(Math.floor(timerSecs / 60)).padStart(2,'0') + ':' +
+      String(timerSecs % 60).padStart(2,'0');
+  }, 1000);
+}
+function stopTimer() { clearInterval(timerInterval); callTimer.textContent = '00:00'; }
+
+function showPill(who) {
+  pillAI.classList.toggle('show',   who === 'ai');
+  pillUser.classList.toggle('show', who === 'user');
+}
+
+function flashBarge() {
+  bargeBadge.classList.add('show');
+  clearTimeout(bargeDebounce);
+  bargeDebounce = setTimeout(() => bargeBadge.classList.remove('show'), 2000);
+}
+
+function updateStat(id, val) { $(id).textContent = val; }
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ════════════════════════════════════════════════════════
+   TRANSCRIPT
+════════════════════════════════════════════════════════ */
+function removeTyping() {
+  const t = transcript.querySelector('.typing-wrap'); if (t) t.remove();
+}
+
+function showTyping() {
+  removeTyping();
+  const d = document.createElement('div');
+  d.className = 'msg agent typing-wrap';
+  d.innerHTML = `
+    <div class="av av-agent">KE</div>
+    <div class="bubble-wrap">
+      <div class="bubble-role">Nida · Assistant</div>
+      <div class="bubble"><div class="dots"><span></span><span></span><span></span></div></div>
+    </div>`;
+  transcript.appendChild(d);
+  transcript.scrollTop = transcript.scrollHeight;
+}
+
+function appendMsg(role, text) {
+  removeTyping();
+  const isAgent = role === 'agent';
+  const d = document.createElement('div');
+  d.className = 'msg ' + (isAgent ? 'agent' : 'user');
+  d.innerHTML = `
+    <div class="av ${isAgent ? 'av-agent' : 'av-user'}">${isAgent ? 'KE' : 'U'}</div>
+    <div class="bubble-wrap">
+      <div class="bubble-role">${isAgent ? 'Nida · Assistant' : 'You'}</div>
+      <div class="bubble">${escHtml(text)}</div>
+    </div>`;
+  transcript.appendChild(d);
+  transcript.scrollTop = transcript.scrollHeight;
+  return d;
+}
+
+function markInterrupted() {
+  if (!agentMsgEl) return;
+  agentMsgEl.classList.add('interrupted');
+  const tag = document.createElement('div');
+  tag.className = 'interrupted-tag';
+  tag.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Interrupted`;
+  agentMsgEl.querySelector('.bubble-wrap').appendChild(tag);
+  agentMsgEl = null; agentBubble = null; agentBuffer = '';
+  removeTyping();
+}
+
+/* ════════════════════════════════════════════════════════
+   AUDIO VISUALIZER
+════════════════════════════════════════════════════════ */
+function drawViz() {
+  requestAnimationFrame(drawViz);
+  const W = canvas.width  = canvas.offsetWidth;
+  const H = canvas.height = canvas.offsetHeight;
+  vctx.clearRect(0,0,W,H);
+
+  if (!analyser) {
+    // Idle sine wave
+    vctx.beginPath();
+    for (let x = 0; x <= W; x++) {
+      const y = H/2 + Math.sin(x * 0.04 + Date.now() * 0.001) * 3;
+      x === 0 ? vctx.moveTo(x,y) : vctx.lineTo(x,y);
+    }
+    vctx.strokeStyle = 'rgba(0,180,255,0.15)';
+    vctx.lineWidth   = 1.5;
+    vctx.stroke();
+    return;
+  }
+
+  const data   = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const count  = data.length;
+  const sliceW = W / count;
+
+  for (let i = 0; i < count; i++) {
+    const v    = data[i] / 255;
+    const barH = v * H;
+    const hue  = 190 + v * 40;
+    const sat  = 70 + v * 30;
+    vctx.fillStyle = `hsla(${hue},${sat}%,65%,${0.25 + v * 0.75})`;
+    vctx.beginPath();
+    vctx.roundRect(i * sliceW + 1, H - barH, Math.max(sliceW - 2, 1), barH, 2);
+    vctx.fill();
+  }
+}
+drawViz();
+
+/* ════════════════════════════════════════════════════════
+   AUDIO PLAYBACK
+════════════════════════════════════════════════════════ */
+function pcm16ToF32(buf) {
+  const v = new DataView(buf);
+  const f = new Float32Array(buf.byteLength / 2);
+  for (let i = 0; i < f.length; i++) f[i] = v.getInt16(i*2,true)/32768;
+  return f;
+}
+
+function enqueueAudio(b64) {
+  if (!audioCtx) return;
+  const raw = atob(b64);
+  const buf = new ArrayBuffer(raw.length);
+  const u8  = new Uint8Array(buf);
+  for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
+  const f32  = pcm16ToF32(buf);
+  const abuf = audioCtx.createBuffer(1, f32.length, 24000);
+  abuf.getChannelData(0).set(f32);
+  audioQueue.push(abuf);
+  if (!isPlaying) drainQueue();
+}
+
+function drainQueue() {
+  if (!audioQueue.length || !audioCtx) { isPlaying = false; aiSpeaking = false; showPill(null); return; }
+  isPlaying  = true;
+  aiSpeaking = true;
+  showPill('ai');
+  const src = audioCtx.createBufferSource();
+  src.buffer = audioQueue.shift();
+  src.connect(audioCtx.destination);
+  src.onended = drainQueue;
+  src.start();
+  currentSource = src;
+}
+
+function stopPlayback() {
+  audioQueue = [];
+  if (currentSource) { try { currentSource.stop(); } catch(_){} currentSource = null; }
+  isPlaying = false; aiSpeaking = false;
+  showPill(null);
+}
+
+/* ════════════════════════════════════════════════════════
+   MIC CAPTURE
+════════════════════════════════════════════════════════ */
+async function startMic() {
+  mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  audioCtx    = new AudioContext({ sampleRate: 24000 });
+  const src   = audioCtx.createMediaStreamSource(mediaStream);
+  analyser    = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  src.connect(analyser);
+  processor   = audioCtx.createScriptProcessor(4096, 1, 1);
+  src.connect(processor);
+  processor.connect(audioCtx.destination);
+  processor.onaudioprocess = e => {
+    if (muted || !ws || ws.readyState !== WebSocket.OPEN) return;
+    const f32 = e.inputBuffer.getChannelData(0);
+    const i16 = new Int16Array(f32.length);
+    for (let i = 0; i < f32.length; i++)
+      i16[i] = Math.max(-32768, Math.min(32767, f32[i] * 32768));
+    const b64 = btoa(String.fromCharCode(...new Uint8Array(i16.buffer)));
+    ws.send(JSON.stringify({ type: 'input_audio_buffer.append', audio: b64 }));
+  };
+}
+
+function stopMic() {
+  if (processor)   { processor.disconnect(); processor = null; }
+  if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+  if (audioCtx)    { audioCtx.close(); audioCtx = null; }
+  analyser = null;
+}
+
+/* ════════════════════════════════════════════════════════
+   BARGE-IN
+════════════════════════════════════════════════════════ */
+function handleBargein() {
+  stopPlayback();
+  markInterrupted();
+  flashBarge();
+  statInterrupts++;
+  updateStat('statInterrupts', statInterrupts);
+  setStatus('Listening…', 'barge');
+  showPill('user');
+  if (ws && ws.readyState === WebSocket.OPEN)
+    ws.send(JSON.stringify({ type: 'client.interrupt' }));
+}
+
+/* ════════════════════════════════════════════════════════
+   WEBSOCKET
+════════════════════════════════════════════════════════ */
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/call`);
+
+  ws.onopen = () => {
+    setStatus('Connected', 'live');
+    toast('🟢 Call connected');
+    startTimer();
+    btnEnd.disabled   = false;
+    btnMic.disabled   = false;
+    btnStart.disabled = true;
+    btnMic.classList.add('recording');
+  };
+
+  ws.onmessage = e => handleEvent(JSON.parse(e.data));
+  ws.onerror   = () => { setStatus('Error', 'error'); toast('Connection error.'); };
+  ws.onclose   = () => {
+    setStatus('Standby', '');
+    stopTimer(); showPill(null);
+    btnStart.disabled = false;
+    btnEnd.disabled   = true;
+    btnMic.disabled   = true;
+    btnMic.classList.remove('recording', 'muted');
+    muted = false; updateMicIcon();
+  };
+}
+
+/* ════════════════════════════════════════════════════════
+   EVENT HANDLER
+════════════════════════════════════════════════════════ */
+function handleEvent(ev) {
+  switch (ev.type) {
+
+    case 'playback.interrupted':
+      stopPlayback(); markInterrupted(); flashBarge();
+      break;
+
+    case 'input_audio_buffer.speech_started':
+      showPill('user');
+      if (aiSpeaking) handleBargein();
+      else setStatus('Listening…', 'live');
+      break;
+
+    case 'input_audio_buffer.speech_stopped':
+      showPill(null); setStatus('Processing…', 'live');
+      statQueries++;
+      updateStat('statQueries', statQueries);
+      break;
+
+    case 'response.created':
+      agentBuffer = ''; agentMsgEl = null; agentBubble = null;
+      showTyping(); setStatus('AI Speaking…', 'live');
+      break;
+
+    case 'response.output_item.added':
+      removeTyping();
+      break;
+
+    case 'response.text.delta': {
+      const delta = ev.delta || '';
+      agentBuffer += delta;
+      if (!agentBubble) {
+        removeTyping();
+        const d = document.createElement('div');
+        d.className = 'msg agent';
+        d.innerHTML = `
+          <div class="av av-agent">KE</div>
+          <div class="bubble-wrap">
+            <div class="bubble-role">Nida · Assistant</div>
+            <div class="bubble"></div>
+          </div>`;
+        transcript.appendChild(d);
+        agentMsgEl  = d;
+        agentBubble = d.querySelector('.bubble');
+      }
+      agentBubble.textContent = agentBuffer;
+      transcript.scrollTop = transcript.scrollHeight;
+      break;
+    }
+
+    case 'response.audio.delta':
+      if (ev.delta && audioCtx) enqueueAudio(ev.delta);
+      break;
+
+    case 'response.done':
+    case 'response.audio.done':
+      agentMsgEl = null; agentBubble = null; agentBuffer = '';
+      setStatus('Connected', 'live');
+      break;
+
+    case 'response.cancelled':
+      setStatus('Connected', 'live');
+      break;
+
+    case 'conversation.item.input_audio_transcription.completed': {
+      const txt = (ev.transcript || '').trim();
+      if (txt) appendMsg('user', txt);
+      break;
+    }
+
+    case 'kb.search':
+      showKBResults(ev.query, ev.results || []);
+      statKbHits++;
+      updateStat('statKbHits', statKbHits);
+      break;
+
+    case 'error':
+      toast('⚠ ' + (ev.message || 'Unknown error'));
+      break;
+  }
+}
+
+/* ════════════════════════════════════════════════════════
+   KB RESULTS
+════════════════════════════════════════════════════════ */
+function showKBResults(query, results) {
+  kbBadge.textContent = results.length ? results.length + ' results' : 'No results';
+  if (!results.length) {
+    kbList.innerHTML = `<div class="kb-empty-state"><div class="kb-empty-icon">🔍</div><div class="kb-empty-text">No matches for: ${escHtml(query)}</div></div>`;
+    return;
+  }
+  kbList.innerHTML = results.map(r => `
+    <div class="kb-item">
+      <div class="kb-item-top">
+        <span class="kb-url">${escHtml((r.url||'ke.com.pk').replace('https://',''))}</span>
+        <span class="kb-score">${(r.score*100).toFixed(0)}%</span>
+      </div>
+      <div class="kb-snip">${escHtml(r.text)}</div>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════════════════════
+   BUTTONS
+════════════════════════════════════════════════════════ */
+btnStart.addEventListener('click', async () => {
+  try {
+    btnStart.disabled = true;
+    setStatus('Connecting…', '');
+    await startMic();
+    connectWS();
+  } catch (err) {
+    toast('Mic denied: ' + err.message);
+    setStatus('Standby', '');
+    btnStart.disabled = false;
+  }
+});
+
+btnEnd.addEventListener('click', () => {
+  stopPlayback();
+  if (ws) ws.close();
+  stopMic();
+  toast('📵 Call ended');
+});
+
+function updateMicIcon() {
+  if (muted) {
+    micSvg.innerHTML = `<line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 005.12 2.12M15 9.34V4a3 3 0 00-5.94-.6"/><path d="M17 16.95A7 7 0 015 12v-2m14 0v2a7 7 0 01-.11 1.23M12 19v4M8 23h8"/>`;
+    btnMic.classList.remove('recording'); btnMic.classList.add('muted');
+    btnMic.title = 'Unmute';
+  } else {
+    micSvg.innerHTML = `<path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>`;
+    btnMic.classList.remove('muted'); if (!btnMic.disabled) btnMic.classList.add('recording');
+    btnMic.title = 'Mute';
+  }
+}
+
+btnMic.addEventListener('click', () => {
+  muted = !muted; updateMicIcon(); toast(muted ? '🔇 Muted' : '🎙 Unmuted');
+});
+
+/* ════════════════════════════════════════════════════════
+   INGEST
+════════════════════════════════════════════════════════ */
+btnIngest.addEventListener('click', async () => {
+  btnIngest.disabled = true;
+  btnIngest.classList.add('loading');
+  btnIngest.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-opacity=".25"/><path d="M21 12a9 9 0 00-9-9"/></svg> Ingesting…`;
+
+  ingestMsg.style.display = 'none';
+  try {
+    const res  = await fetch('/api/scrape-and-ingest', { method: 'POST' });
+    const data = await res.json();
+    if (res.ok) {
+      ingestMsg.className   = 'ingest-msg ok';
+      ingestMsg.textContent = `✓ ${data.chunks_ingested} chunks ingested (${data.static} static + ${data.scraped} scraped)`;
+    } else throw new Error(data.detail || 'Failed');
+  } catch (err) {
+    ingestMsg.className   = 'ingest-msg err';
+    ingestMsg.textContent = `✗ ${err.message}`;
+  } finally {
+    ingestMsg.style.display = 'block';
+    btnIngest.disabled      = false;
+    btnIngest.classList.remove('loading');
+    btnIngest.innerHTML     = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L4.5 13.5H11.5L11 22L19.5 10.5H12.5L13 2Z"/></svg> Scrape &amp; Ingest ke.com.pk`;
+  }
+});
+
+/* spin keyframe for loading icon */
+const style = document.createElement('style');
+style.textContent = `@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`;
+document.head.appendChild(style);
+</script>
+</body>
+</html>

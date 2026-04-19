@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+websockets
+httpx
+beautifulsoup4
+openai
+python-dotenv
+python-multipart
+pinecone
+
+
+#run cmd uvicorn main:app --reload
